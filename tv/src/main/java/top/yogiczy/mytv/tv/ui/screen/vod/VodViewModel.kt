@@ -147,8 +147,29 @@ class VodViewModel : ViewModel() {
             return
         }
 
-        // 2. 默认源失败, 并发试其他源
-        loadCategoriesConcurrent(allSources, defaultSource)
+        // 2. 默认源失败 → 优先回落内置中转（快速路径, 4s超时）
+        val relay = allSources.find { it.key == top.yogiczy.mytv.tv.utlis.BuiltinRelayProbe.KEY }
+        if (relay != null && relay.key != defaultSource.key) {
+            val relayResult = withTimeoutOrNull(4000) {
+                val json = apiGet("$serverUrl/vod/categories?source=${relay.key}")
+                val cats = Globals.json.decodeFromString(
+                    kotlinx.serialization.builtins.ListSerializer(VodCategory.serializer()), json
+                )
+                cats.filter { it.type_pid != 0 }
+            }
+            if (relayResult != null) {
+                _state.value = _state.value.copy(
+                    currentSource = relay, categories = relayResult, loading = false, error = null,
+                )
+                loadList(relay.key, "", 1)
+                return
+            }
+        }
+
+        // 3. 内置中转也不通, 并发试其他源
+        loadCategoriesConcurrent(allSources.filter {
+            it.key != top.yogiczy.mytv.tv.utlis.BuiltinRelayProbe.KEY
+        }.let { VodSourceList(it) }, defaultSource)
     }
 
     // 并发尝试所有源, 谁先成功用谁
