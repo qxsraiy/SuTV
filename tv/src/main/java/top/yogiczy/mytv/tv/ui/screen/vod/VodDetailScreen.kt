@@ -115,6 +115,10 @@ fun VodDetailScreen(
 
     val detail = state.detail
     val mergedSources = state.mergedSources
+    // 控件隐藏时用于接收遥控按键的焦点宿主
+    val hiddenFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    // 详情页第一集的焦点
+    val firstEpFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
 
     // 选含 m3u8 URL 的线路
     var selectedLineIdx by remember(mergedSources) {
@@ -514,6 +518,46 @@ fun VodDetailScreen(
                         }
                     },
                 )
+
+                // ===== 控件隐藏时的按键捕捉层 =====
+                // 控件被自动隐藏后，若没有可聚焦节点，遥控确定键/方向键根本到不了任何处理逻辑；
+                // 用一层隐形可聚焦 Box 兜底：按确定键/方向键 → 唤出控件。
+                if (!controllerVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .focusRequester(hiddenFocusRequester)
+                            .focusable()
+                            .onPreviewKeyEvent { ev ->
+                                val native = ev.nativeKeyEvent
+                                if (native.action == android.view.KeyEvent.ACTION_DOWN && native.repeatCount == 0) {
+                                    val kc = native.keyCode
+                                    if (kc == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
+                                        kc == android.view.KeyEvent.KEYCODE_ENTER ||
+                                        kc == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                                        kc == android.view.KeyEvent.KEYCODE_DPAD_LEFT ||
+                                        kc == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ||
+                                        kc == android.view.KeyEvent.KEYCODE_DPAD_UP ||
+                                        kc == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                                    ) {
+                                        touchControls()
+                                        controllerVisible = true
+                                        return@onPreviewKeyEvent true
+                                    }
+                                }
+                                false
+                            }
+                    )
+                }
+                LaunchedEffect(controllerVisible) {
+                    if (!controllerVisible) {
+                        // 仅在全屏播放时才抢焦点
+                        if (isPlaying) {
+                            kotlinx.coroutines.delay(50)
+                            runCatching { hiddenFocusRequester.requestFocus() }
+                        }
+                    }
+                }
 
                 // ===== 常驻全透明遮罩层 =====
                 // 范围：上/左/右到屏幕边缘，**底部留空**（不遮挡播放器底部那条栏）。
@@ -988,6 +1032,13 @@ fun VodDetailScreen(
 
                     // 选集网格
                     val eps = mergedSources.getOrNull(selectedLineIdx)?.episodes ?: emptyList()
+                    // 进入详情页（或切换线路）时，焦点落到第一集
+                    LaunchedEffect(detail?.vod_id, selectedLineIdx, eps.size) {
+                        if (eps.isNotEmpty()) {
+                            kotlinx.coroutines.delay(80)
+                            runCatching { firstEpFocusRequester.requestFocus() }
+                        }
+                    }
                     Text("选集 (${eps.size}集)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp))
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(70.dp),
@@ -1001,6 +1052,7 @@ fun VodDetailScreen(
                             var epFocused by remember { mutableStateOf(false) }
                             Box(
                                 modifier = Modifier
+                                    .let { if (i == 0) it.focusRequester(firstEpFocusRequester) else it }
                                     .onFocusChanged { epFocused = it.isFocused }
                                     .focusable()
                                     .scale(if (epFocused) 1.08f else 1f)
@@ -1098,6 +1150,15 @@ private fun PlayerChip(
     onClick: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
+    // 遥控确认键会同时触发 clickable(DOWN) 与 handleKeyEvents(UP)，去抖避免开关两次
+    var lastClickAt by remember { mutableLongStateOf(0L) }
+    fun safeClick() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastClickAt > 300) {
+            lastClickAt = now
+            onClick()
+        }
+    }
 
     val containerColor = when {
         !enabled -> containerDisabled
@@ -1117,8 +1178,8 @@ private fun PlayerChip(
             .focusable()
             .clip(MaterialTheme.shapes.small)
             .background(containerColor)
-            .clickable(enabled = enabled) { onClick() }
-            .handleKeyEvents(onSelect = if (enabled) onClick else null)
+            .clickable(enabled = enabled) { safeClick() }
+            .handleKeyEvents(onSelect = if (enabled) ({ safeClick() }) else null)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1183,6 +1244,15 @@ private fun PlayerSpeedChip(
     onStep: (Int) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    // 遥控确认键双触发去抖
+    var lastCycleAt by remember { mutableLongStateOf(0L) }
+    fun safeCycle() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastCycleAt > 300) {
+            lastCycleAt = now
+            onCycle()
+        }
+    }
 
     Box(
         modifier = modifier
@@ -1190,9 +1260,9 @@ private fun PlayerSpeedChip(
             .focusable()
             .clip(MaterialTheme.shapes.small)
             .background(if (focused) containerFocused else container)
-            .clickable { onCycle() }
+            .clickable { safeCycle() }
             .handleKeyEvents(
-                onSelect = onCycle,
+                onSelect = { safeCycle() },
                 onLeft = { onStep(-1) },
                 onRight = { onStep(1) },
             )

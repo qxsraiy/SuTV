@@ -1,4 +1,4 @@
-﻿package top.yogiczy.mytv.tv.ui.screen.dashboard.components
+package top.yogiczy.mytv.tv.ui.screen.dashboard.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,7 +74,13 @@ fun DashboardModuleList(
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         // 直播
+        val liveFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(100)
+            runCatching { liveFocusRequester.requestFocus() }
+        }
         DashboardCard(
+            focusRequester = liveFocusRequester,
             imageWidth = imageWidth,
             imageHeight = imageHeight,
             textHeight = textHeight,
@@ -160,11 +166,13 @@ private fun DashboardCard(
     imageContent: @Composable () -> Unit,
     title: String,
     onSelected: () -> Unit = {},
+    focusRequester: FocusRequester? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
+            .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
             .width(imageWidth)
             .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .focusable()
