@@ -7,8 +7,8 @@ import top.yogiczy.mytv.core.data.utils.Constants
  * 直播源优先级解析。
  *
  * 规则：
- * - 默认源：用户配置优先；未配置时用内置「咪咕直播 (内置)」
- * - 备用源：用户配置优先（最多 3 个）；未配置时用 3 个内置 GitHub 源
+ * - 默认源：用户配置优先；未配置时用第一个内置源
+ * - 备用源：用户配置优先（最多 3 个）；未配置时用其余内置源
  * - 内置源与自定义源统一按 URL 识别
  */
 object IptvSourcePriority {
@@ -19,12 +19,12 @@ object IptvSourcePriority {
             .distinctBy { it.url }
     }
 
-    /** 内置咪咕源 */
-    fun builtinMigu(): IptvSource = Constants.IPTV_SOURCE_LIST.first()
+    /** 首个内置源 */
+    fun builtinDefault(): IptvSource = Constants.IPTV_SOURCE_LIST.first()
 
-    /** 是否内置咪咕源 */
-    fun isBuiltinMigu(source: IptvSource): Boolean =
-        source.url == builtinMigu().url || source.url.contains("/migu.m3u")
+    /** 是否内置源（按 URL） */
+    fun isBuiltin(source: IptvSource): Boolean =
+        Constants.IPTV_SOURCE_LIST.any { it.url == source.url }
 
     /** 生效的默认源 */
     fun effectiveDefault(): IptvSource {
@@ -32,7 +32,7 @@ object IptvSourcePriority {
         if (url.isNotBlank()) {
             allSources().firstOrNull { it.url == url }?.let { return it }
         }
-        return builtinMigu()
+        return builtinDefault()
     }
 
     /** 生效的备用源（最多 3 个） */
@@ -42,11 +42,14 @@ object IptvSourcePriority {
             val resolved = configured.mapNotNull { u -> allSources().firstOrNull { it.url == u } }
             if (resolved.isNotEmpty()) return resolved.distinctBy { it.url }.take(3)
         }
-        // 默认备用：3 个内置 GitHub 源
+        // 默认备用：其余内置源
         return Constants.IPTV_SOURCE_LIST
-            .filterNot { isBuiltinMigu(it) }
+            .filterNot { isBuiltinDefault(it) }
             .take(3)
     }
+
+    private fun isBuiltinDefault(source: IptvSource): Boolean =
+        source.url == builtinDefault().url
 
     /** 清理已失效（被删除）的配置 */
     fun pruneInvalid() {

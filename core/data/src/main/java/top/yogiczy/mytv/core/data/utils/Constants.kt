@@ -32,6 +32,10 @@ object Constants {
     val IPTV_SOURCE_LIST = IptvSourceList(
         listOf(
             IptvSource(
+                name = "江江直播",
+                url = "https://tv.xn--9swa.com/live/iptv4-alive.m3u",
+            ),
+            IptvSource(
                 name = "远程直播",
                 url = "http://39.98.40.69:51235/",
             ),
@@ -142,7 +146,9 @@ object Constants {
      */
     val VOD_SOURCE_LIST = VodSourceList(
         listOf(
-            VodSource("remote", "远程点播", "http://39.98.40.69:59999/api.php/provide/vod", "clean", true),
+            VodSource("boer", "玻尔云端", "http://39.98.40.69:59999/api.php/provide/vod", "clean", true),
+            VodSource("cmszz", "slin-v6中转", "https://tv.xtay.cn:9999/api.php/provide/vod", "clean", false, "https://tvs.xtay.cn/api.php/provide/vod"),
+            VodSource("xgzy", "西瓜资源", "https://caiji.xgzyapi.com/api.php/provide/vod", "clean"),
         )
     )
 

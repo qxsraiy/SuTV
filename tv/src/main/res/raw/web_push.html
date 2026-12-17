@@ -1,319 +1,195 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <title>数据推送</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vant@4/lib/index.css" />
-    <style>
-        body {
-            margin: 0;
-            background-color: var(--van-background);
-        }
-
-        .w-full {
-            width: 100% !important;
-        }
-
-        .!pl-0 .van-field__label {
-            padding-left: 0;
-        }
-
-        .!p-0 .van-cell {
-            padding: 0;
-        }
-
-        .justify-end {
-            justify-content: flex-end;
-        }
-
-        .flex {
-            display: flex;
-        }
-
-        .gap-1 {
-            gap: 4px;
-        }
-
-        .items-center {
-            align-items: center;
-        }
-
-        .flex-col {
-            flex-direction: column;
-        }
-    </style>
-    <script src="./web_push_js.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>数据推送</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: #121212; color: #e8e8e8; padding: 16px 14px 40px; }
+  h1 { font-size: 18px; margin: 4px 0 16px; }
+  h2 { font-size: 15px; margin: 22px 0 10px; color: #8ab4f8; }
+  .card { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .grow { flex: 1; min-width: 0; }
+  .name { font-size: 14px; font-weight: 600; }
+  .url { font-size: 11px; color: #9e9e9e; word-break: break-all; margin-top: 3px; }
+  .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #333; color: #bbb; }
+  .tag.def { background: #1b4a2a; color: #7ee2a8; }
+  .tag.bak { background: #3a3320; color: #e8c87e; }
+  button { font-size: 12px; padding: 6px 10px; border-radius: 6px; border: 0;
+           background: #2f2f2f; color: #ddd; }
+  button.primary { background: #2b6cd4; color: #fff; }
+  button.danger { background: #5a2020; color: #ffb4b4; }
+  input, select { width: 100%; font-size: 13px; padding: 9px 10px; border-radius: 6px;
+                  border: 1px solid #383838; background: #161616; color: #eee; }
+  label { display: block; font-size: 12px; color: #9e9e9e; margin: 8px 0 4px; }
+  #status { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px;
+            font-size: 13px; text-align: center; background: #222; color: #ddd;
+            display: none; }
+  #status.ok { background: #1b4a2a; color: #b6f5c9; display: block; }
+  #status.err { background: #5a2020; color: #ffc9c9; display: block; }
+  .empty { font-size: 12px; color: #777; }
+</style>
 </head>
-
 <body>
-    <div id="app">
-        <van-config-provider :theme-vars="{ cellVerticalPadding: '8px' }" :theme="isDark ? 'dark' : 'light'">
-            <template v-if="info">
-                <template v-if="tabActive === 'config'">
-                    <van-cell-group inset title="直播源">
-                        <van-cell title="自定义直播源">
-                            <template #label>
-                                <van-space class="w-full" direction="vertical" size="small">
-                                    <span>支持m3u、txt格式</span>
+<h1>数据推送</h1>
 
-                                    <van-field class="!pl-0" input-align="right" label="类型">
-                                        <template #input>
-                                            <van-radio-group direction="horizontal" v-model="iptvSource.type">
-                                                <van-radio name="url">远程</van-radio>
-                                                <van-radio name="file">文件</van-radio>
-                                                <van-radio name="content">静态</van-radio>
-                                            </van-radio-group>
-                                        </template>
-                                    </van-field>
+<h2>点播源</h2>
+<div class="card">
+  <label>名称</label>
+  <input id="vodName" placeholder="例如 我的点播源" />
+  <label>接口（苹果CMS JSON）</label>
+  <input id="vodApi" placeholder="https://站点/api.php/provide/vod" />
+  <label>Key（可留空）</label>
+  <input id="vodKey" placeholder="英文ID，留空自动生成" />
+  <div class="row" style="margin-top:10px;">
+    <button class="primary grow" onclick="pushVod()">推送点播源</button>
+    <button onclick="loadVod()">刷新</button>
+  </div>
+</div>
+<div id="vodList"><div class="empty">加载中…</div></div>
 
-                                    <van-field class="!pl-0" input-align="right" label="名称" placeholder="直播源名称"
-                                        v-model="iptvSource.name"></van-field>
+<h2>直播源</h2>
+<div class="card">
+  <label>名称</label>
+  <input id="iptvName" placeholder="例如 我的直播源" />
+  <label>链接（m3u / tv.txt）</label>
+  <input id="iptvUrl" placeholder="http://.../live.m3u" />
+  <div class="row" style="margin-top:10px;">
+    <button class="primary grow" onclick="pushIptv()">推送直播源</button>
+    <button onclick="loadIptv()">刷新</button>
+  </div>
+</div>
+<div id="iptvList"><div class="empty">加载中…</div></div>
 
-                                    <van-field class="!pl-0" input-align="right" label="链接" placeholder="直播源链接"
-                                        v-if="iptvSource.type === 'url'" v-model="iptvSource.url"></van-field>
+<div id="status"></div>
 
-                                    <van-field class="!pl-0" input-align="right" label="文件路径" placeholder="直播源文件路径"
-                                        v-else-if="iptvSource.type === 'file'"
-                                        v-model="iptvSource.filePath"></van-field>
+<script>
+function toast(msg, ok) {
+  var el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = ok ? 'ok' : 'err';
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(function () { el.className = ''; }, 2600);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+async function post(url, data) {
+  var resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data || {})
+  });
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  return resp;
+}
+async function getJson(url) {
+  var resp = await fetch(url);
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  return resp.json();
+}
 
-                                    <template v-else-if="iptvSource.type === 'content'">
-                                        <van-field :input-align="iptvSource.content ? 'left' : 'right'" class="!pl-0"
-                                            label="内容" placeholder="直播源内容" rows="5" type="textarea"
-                                            v-model="iptvSource.content"></van-field>
+async function loadVod() {
+  try {
+    var list = await getJson('/api/vod-source/list');
+    var box = document.getElementById('vodList');
+    if (!list || !list.length) { box.innerHTML = '<div class="empty">暂无点播源</div>'; return; }
+    box.innerHTML = list.map(function (s) {
+      var tags = '';
+      if (s.builtin) tags += '<span class="tag">内置</span>';
+      if (s.default) tags += ' <span class="tag def">默认</span>';
+      var del = s.builtin ? '' :
+        '<button class="danger" onclick="delVod(\'' + esc(s.key) + '\')">删除</button>';
+      var def = s.default ? '' :
+        '<button onclick="setVodDefault(\'' + esc(s.key) + '\')">设为默认</button>';
+      return '<div class="card"><div class="row"><div class="grow">' +
+        '<div class="name">' + esc(s.name) + ' ' + tags + '</div>' +
+        '<div class="url">' + (s.api ? esc(s.api) : '内置线路') + '</div>' +
+        '</div>' + def + del + '</div></div>';
+    }).join('');
+  } catch (e) {
+    document.getElementById('vodList').innerHTML = '<div class="empty">获取点播源失败</div>';
+  }
+}
+async function pushVod() {
+  var name = document.getElementById('vodName').value.trim();
+  var api = document.getElementById('vodApi').value.trim();
+  var key = document.getElementById('vodKey').value.trim();
+  if (!name) { toast('请填写点播源名称', false); return; }
+  if (!api) { toast('请填写点播源接口', false); return; }
+  try {
+    await post('/api/vod-source/push', { name: name, api: api, key: key });
+    toast('推送点播源成功', true);
+    document.getElementById('vodName').value = '';
+    document.getElementById('vodApi').value = '';
+    document.getElementById('vodKey').value = '';
+    loadVod();
+  } catch (e) { toast('推送失败：' + e.message, false); }
+}
+async function delVod(key) {
+  if (!confirm('确定删除该点播源？')) return;
+  try { await post('/api/vod-source/delete', { key: key }); toast('已删除', true); loadVod(); }
+  catch (e) { toast('删除失败：' + e.message, false); }
+}
+async function setVodDefault(key) {
+  try { await post('/api/vod-source/default', { key: key }); toast('已设为默认源', true); loadVod(); }
+  catch (e) { toast('设置失败：' + e.message, false); }
+}
 
-                                        <van-field class="!pl-0" input-align="right" label="上传">
-                                            <template #input>
-                                                <van-uploader :after-read="uploadIptvSourceContentAfterRead"
-                                                    accept=".txt,.m3u" />
-                                            </template>
-                                        </van-field>
-                                    </template>
+async function loadIptv() {
+  try {
+    var list = await getJson('/api/iptv-source/list');
+    var box = document.getElementById('iptvList');
+    if (!list || !list.length) { box.innerHTML = '<div class="empty">暂无直播源</div>'; return; }
+    box.innerHTML = list.map(function (s) {
+      var tags = '';
+      if (s.builtin) tags += '<span class="tag">内置</span>';
+      if (s.default) tags += ' <span class="tag def">默认</span>';
+      if (s.backup) tags += ' <span class="tag bak">备用</span>';
+      var del = s.builtin ? '' :
+        '<button class="danger" onclick="delIptv(\'' + encodeURIComponent(s.url) + '\')">删除</button>';
+      var def = s.default ? '' :
+        '<button onclick="setIptvDefault(\'' + encodeURIComponent(s.url) + '\')">设为默认</button>';
+      return '<div class="card"><div class="row"><div class="grow">' +
+        '<div class="name">' + esc(s.name) + ' ' + tags + '</div>' +
+        '<div class="url">' + esc(s.url) + '</div>' +
+        '</div>' + def + del + '</div></div>';
+    }).join('');
+  } catch (e) {
+    document.getElementById('iptvList').innerHTML = '<div class="empty">获取直播源失败</div>';
+  }
+}
+async function pushIptv() {
+  var name = document.getElementById('iptvName').value.trim();
+  var url = document.getElementById('iptvUrl').value.trim();
+  if (!name) { toast('请填写直播源名称', false); return; }
+  if (!url) { toast('请填写直播源链接', false); return; }
+  try {
+    await post('/api/iptv-source/push', { name: name, type: 'url', url: url, filePath: '', content: '' });
+    toast('推送直播源成功', true);
+    document.getElementById('iptvName').value = '';
+    document.getElementById('iptvUrl').value = '';
+    loadIptv();
+  } catch (e) { toast('推送失败：' + e.message, false); }
+}
+async function delIptv(urlEnc) {
+  if (!confirm('确定删除该直播源？')) return;
+  try { await post('/api/iptv-source/delete', { url: decodeURIComponent(urlEnc) }); toast('已删除', true); loadIptv(); }
+  catch (e) { toast('删除失败：' + e.message, false); }
+}
+async function setIptvDefault(urlEnc) {
+  try { await post('/api/iptv-source/default', { url: decodeURIComponent(urlEnc) }); toast('已设为默认源', true); loadIptv(); }
+  catch (e) { toast('设置失败：' + e.message, false); }
+}
 
-                                    <div class="flex justify-end">
-                                        <van-button @click="pushIptvSource" size="small" type="primary">
-                                            推送直播源
-                                        </van-button>
-                                    </div>
-                                </van-space>
-                            </template>
-                        </van-cell>
-                    </van-cell-group>
-
-                    <van-cell-group inset title="点播源">
-                        <van-cell title="自定义点播源">
-                            <template #label>
-                                <van-space class="w-full" direction="vertical" size="small">
-                                    <span>苹果CMS API格式，如 https://站点/api.php/provide/vod</span>
-
-                                    <van-field class="!pl-0" input-align="right" label="名称" placeholder="点播源名称"
-                                        v-model="vodSource.name"></van-field>
-
-                                    <van-field class="!pl-0" input-align="right" label="Key" placeholder="英文ID(留空自动生成)"
-                                        v-model="vodSource.key"></van-field>
-
-                                    <van-field class="!pl-0" input-align="right" label="接口" placeholder="CMS API地址"
-                                        v-model="vodSource.api"></van-field>
-
-                                    <div class="flex justify-end">
-                                        <van-button @click="pushVodSource" size="small" type="primary">
-                                            推送点播源
-                                        </van-button>
-                                    </div>
-                                </van-space>
-                            </template>
-                        </van-cell>
-
-                        <van-cell title="已有点播源" is-link @click="refreshVodSourceList">
-                            <template #label>
-                                <span v-if="vodSourceList.length === 0">点击查看全部点播源</span>
-                                <span v-else>共 {{ vodSourceList.length }} 个源</span>
-                            </template>
-                        </van-cell>
-
-                        <van-cell v-for="src in vodSourceList" :key="src.key" :title="src.name"
-                            :label="src.api">
-                            <template #value>
-                                <van-tag v-if="src.default" type="primary">默认</van-tag>
-                            </template>
-                        </van-cell>
-                    </van-cell-group>
-                </template>
-
-                <template v-else-if="tabActive === 'log'">
-                    <van-list>
-                        <van-cell :key="item.time" :label="item.cause" v-for="item in info.logHistory">
-                            <template #title>
-                                <div class="flex flex-col gap-1">
-                                    <div class="flex gap-1 items-center">
-                                        <van-tag plain>{{ item.tag }}</van-tag>
-                                        <van-tag plain>{{ item.level }}</van-tag>
-                                    </div>
-                                    <span>{{ item.message }}</span>
-                                </div>
-                            </template>
-
-                            <template #extra>
-                                <span text="gray">{{ dayjs(item.time).format('HH:mm:ss') }}</span>
-                            </template>
-                        </van-cell>
-                    </van-list>
-                </template>
-
-                <van-tabbar v-model="tabActive">
-                    <van-tabbar-item icon="tv-o" name="config">配置</van-tabbar-item>
-                    <van-tabbar-item icon="list-switch" name="log">日志</van-tabbar-item>
-                </van-tabbar>
-            </template>
-
-            <van-empty image="network" v-else />
-        </van-config-provider>
-    </div>
-
-    <script>
-        const { createApp, ref, onMounted, watch, nextTick } = Vue
-
-        const baseUrl = ""
-
-        async function requestApi(url, config) {
-            const resp = await fetch(`${baseUrl}${url}`, config)
-            if (resp.status !== 200) {
-                throw new Error(`请求失败：${resp.status}`)
-            }
-
-            return resp
-        }
-
-        dayjs.locale('zh-cn')
-        dayjs.extend(dayjs_plugin_relativeTime)
-
-        createApp({
-            setup() {
-                const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-
-                const tabActive = ref('config')
-
-                const info = ref()
-                async function refreshInfo() {
-                    try {
-                        vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
-                        info.value = await (await requestApi('/api/info')).json()
-                        info.value.logHistory = info.value.logHistory.reverse()
-                        vant.closeToast()
-                    } catch (e) {
-                        vant.showFailToast('无法获取信息')
-                        console.error(e)
-                    }
-                }
-
-                const iptvSource = ref({
-                    name: `添加于${dayjs().format('YYYY-MM-DD HH:mm:ss')}`,
-                    type: 'url',
-                    url: '',
-                    filePath: '',
-                    content: '',
-                })
-                async function pushIptvSource() {
-                    if (!iptvSource.value.name) {
-                        vant.showFailToast('请填写直播源名称')
-                        return
-                    }
-
-                    if (!iptvSource.value.type === 'url' && !iptvSource.value.url) {
-                        vant.showFailToast('请填写直播源链接')
-                        return
-                    }
-
-                    if (iptvSource.value.type === 'file' && !iptvSource.value.filePath) {
-                        vant.showFailToast('请填写直播源文件路径')
-                        return
-                    }
-
-                    if (iptvSource.value.type === 'content' && !iptvSource.value.content) {
-                        vant.showFailToast('请填写直播源内容')
-                        return
-                    }
-
-                    try {
-                        vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
-                        await requestApi('/api/iptv-source/push', {
-                            method: "POST",
-                            body: JSON.stringify({ ...iptvSource.value }),
-                            headers: { 'Content-Type': 'application/json' }
-                        })
-                        vant.showSuccessToast("推送直播源成功")
-                    } catch (e) {
-                        vant.showFailToast('推送直播源失败')
-                        console.error(e)
-                    }
-                }
-                async function uploadIptvSourceContentAfterRead(file) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const content = e.target.result;
-                        iptvSource.value.content = content;
-                    };
-                    reader.readAsText(file.file);
-                }
-
-                const vodSource = ref({ name: '', key: '', api: '' })
-                const vodSourceList = ref([])
-                async function pushVodSource() {
-                    if (!vodSource.value.name) {
-                        vant.showFailToast('请填写点播源名称')
-                        return
-                    }
-                    if (!vodSource.value.api) {
-                        vant.showFailToast('请填写点播源接口')
-                        return
-                    }
-                    try {
-                        vant.showLoadingToast({ message: '加载中...', forbidClick: true, duration: 0 })
-                        await requestApi('/api/vod-source/push', {
-                            method: "POST",
-                            body: JSON.stringify({ ...vodSource.value }),
-                            headers: { 'Content-Type': 'application/json' }
-                        })
-                        vant.showSuccessToast("推送点播源成功")
-                        await refreshVodSourceList()
-                    } catch (e) {
-                        vant.showFailToast('推送点播源失败')
-                        console.error(e)
-                    }
-                }
-                async function refreshVodSourceList() {
-                    try {
-                        vodSourceList.value = await (await requestApi('/api/vod-source/list')).json()
-                    } catch (e) {
-                        vant.showFailToast('获取点播源列表失败')
-                        console.error(e)
-                    }
-                }
-
-                onMounted(async () => {
-                    await refreshInfo()
-                    await refreshVodSourceList()
-                })
-
-                return {
-                    dayjs,
-                    isDark,
-                    tabActive,
-                    info,
-                    iptvSource,
-                    pushIptvSource,
-                    uploadIptvSourceContentAfterRead,
-                    vodSource,
-                    pushVodSource,
-                    vodSourceList,
-                    refreshVodSourceList,
-                }
-            }
-        })
-            .use(vant)
-            .mount('#app')
-    </script>
+loadVod();
+loadIptv();
+</script>
 </body>
-
 </html>

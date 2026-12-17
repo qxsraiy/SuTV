@@ -1,4 +1,4 @@
-﻿package top.yogiczy.mytv.tv.ui
+package top.yogiczy.mytv.tv.ui
 
 import androidx.annotation.IntRange
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,7 +85,7 @@ fun App(
                 val sp = context.getSharedPreferences("app_migrate", android.content.Context.MODE_PRIVATE)
                 if (!sp.getBoolean("migu_loopback_fix_v1", false)) {
                     top.yogiczy.mytv.core.data.repositories.iptv.IptvRepository(
-                        top.yogiczy.mytv.tv.ui.utils.IptvSourcePriority.builtinMigu()
+                        top.yogiczy.mytv.tv.ui.utils.IptvSourcePriority.builtinDefault()
                     ).clearCache()
                     sp.edit().putBoolean("migu_loopback_fix_v1", true).apply()
                 }

@@ -62,5 +62,5 @@ object BuiltinRelayProbe {
 
     /** UI/接口展示用的脱敏地址（内置中转不暴露真实链接） */
     fun displayApi(source: VodSource): String =
-        if (source.key == KEY) "内置线路 · 自动选择最优通道" else source.api
+        if (source.key == KEY) "IPv6 优先 · 不通自动切 IPv4" else source.api
 }

@@ -422,21 +422,9 @@ class MainContentState(
                 _isSourceSwitching = true
                 _sourceSwitchMessage = "正在尝试更换直播源"
 
-                // 3) 选目标源
-                //    当前是内置咪咕 → 并发探测备用源取最快
-                //    当前不是内置咪咕 → 直接切回内置咪咕（保证有画面）
-                val currentIsMigu =
-                    top.yogiczy.mytv.tv.ui.utils.IptvSourcePriority.isBuiltinMigu(
-                        settingsViewModel.iptvSourceCurrent
-                    )
+                // 3) 选目标源：只用备用源（不再回落内置源/不再自动切换默认源）
                 val candidates = mutableListOf<top.yogiczy.mytv.core.data.entities.iptvsource.IptvSource>()
-                if (currentIsMigu) {
-                    probeFastestBackup(deadline)?.let { candidates.add(it) }
-                    candidates.add(top.yogiczy.mytv.tv.ui.utils.IptvSourcePriority.builtinMigu())
-                } else {
-                    candidates.add(top.yogiczy.mytv.tv.ui.utils.IptvSourcePriority.builtinMigu())
-                    probeFastestBackup(deadline)?.let { candidates.add(it) }
-                }
+                probeFastestBackup(deadline)?.let { candidates.add(it) }
 
                 for (source in candidates) {
                     if (_recoveryAborted) return@launch

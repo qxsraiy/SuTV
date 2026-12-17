@@ -173,6 +173,21 @@ object HttpServer : Loggable("HttpServer") {
                 server.get("/api/vod-source/list") { _, response ->
                     handleVodSourceList(response)
                 }
+                server.post("/api/vod-source/delete") { request, response ->
+                    handleVodSourceDelete(request, response)
+                }
+                server.post("/api/vod-source/default") { request, response ->
+                    handleVodSourceDefault(request, response)
+                }
+                server.get("/api/iptv-source/list") { _, response ->
+                    handleIptvSourceList(response)
+                }
+                server.post("/api/iptv-source/delete") { request, response ->
+                    handleIptvSourceDelete(request, response)
+                }
+                server.post("/api/iptv-source/default") { request, response ->
+                    handleIptvSourceDefault(request, response)
+                }
 
                 server.get("/api/about") { _, response ->
                     handleAboutGet(response)
@@ -519,13 +534,150 @@ object HttpServer : Loggable("HttpServer") {
         responseSuccess(response)
     }
 
+    @Serializable
+    private data class VodSourceApiItem(
+        val key: String,
+        val name: String,
+        val api: String,
+        val builtin: Boolean = false,
+        val default: Boolean = false,
+    )
+
+    @Serializable
+    private data class IptvSourceApiItem(
+        val name: String,
+        val url: String,
+        val builtin: Boolean = false,
+        val default: Boolean = false,
+        val backup: Boolean = false,
+    )
+
     private fun handleVodSourceList(response: AsyncHttpServerResponse) {
         // 内置中转源不暴露真实链接（主备地址对推送页隐藏）
-        val allSources = (Constants.VOD_SOURCE_LIST + Configs.vodSourceList).map {
-            if (it.key == BuiltinRelayProbe.KEY) it.copy(api = "", altApi = "") else it
+        val builtinKeys = Constants.VOD_SOURCE_LIST.map { it.key }.toSet()
+        val defaultKey = Configs.vodDefaultSourceKey.ifBlank {
+            Constants.VOD_SOURCE_LIST.find { it.default }?.key ?: ""
         }
-        val json = Globals.json.encodeToString(allSources)
-        wrapResponse(response).apply { send(json) }
+        val items = (Constants.VOD_SOURCE_LIST + Configs.vodSourceList).map { s ->
+            VodSourceApiItem(
+                key = s.key,
+                name = s.name,
+                api = if (s.key == BuiltinRelayProbe.KEY) "" else s.api,
+                builtin = s.key in builtinKeys,
+                default = s.key == defaultKey,
+            )
+        }
+        wrapResponse(response).apply {
+            setContentType("application/json")
+            send(Globals.json.encodeToString(items))
+        }
+    }
+
+    private fun handleVodSourceDelete(
+        request: AsyncHttpServerRequest,
+        response: AsyncHttpServerResponse,
+    ) {
+        val body = request.getBody<JSONObjectBody>().get()
+        val key = runCatching { body.optString("key", "") }.getOrDefault("").trim()
+        if (key.isEmpty()) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"缺少key"}""") }
+            return
+        }
+        if (Constants.VOD_SOURCE_LIST.any { it.key == key }) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"内置源不能删除"}""") }
+            return
+        }
+        val list = Configs.vodSourceList.toList()
+        if (list.none { it.key == key }) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"源不存在"}""") }
+            return
+        }
+        Configs.vodSourceList = VodSourceList(list.filterNot { it.key == key })
+        if (Configs.vodDefaultSourceKey == key) Configs.vodDefaultSourceKey = ""
+        wrapResponse(response).apply { send("""{"ok":true}""") }
+    }
+
+    private fun handleVodSourceDefault(
+        request: AsyncHttpServerRequest,
+        response: AsyncHttpServerResponse,
+    ) {
+        val body = request.getBody<JSONObjectBody>().get()
+        val key = runCatching { body.optString("key", "") }.getOrDefault("").trim()
+        val exists = (Constants.VOD_SOURCE_LIST + Configs.vodSourceList).any { it.key == key }
+        if (!exists) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"源不存在"}""") }
+            return
+        }
+        Configs.vodDefaultSourceKey = key
+        wrapResponse(response).apply { send("""{"ok":true}""") }
+    }
+
+    private fun handleIptvSourceList(response: AsyncHttpServerResponse) {
+        val builtinUrls = Constants.IPTV_SOURCE_LIST.map { it.url }.toSet()
+        val defUrl = Configs.iptvSourceDefaultUrl.ifBlank { Constants.IPTV_SOURCE_LIST.firstOrNull()?.url ?: "" }
+        val backups = Configs.iptvSourceBackupUrls
+        val items = (Constants.IPTV_SOURCE_LIST + Configs.iptvSourceList).distinctBy { it.url }.map { s ->
+            IptvSourceApiItem(
+                name = s.name,
+                url = s.url,
+                builtin = s.url in builtinUrls,
+                default = s.url == defUrl,
+                backup = s.url in backups,
+            )
+        }
+        wrapResponse(response).apply {
+            setContentType("application/json")
+            send(Globals.json.encodeToString(items))
+        }
+    }
+
+    private fun handleIptvSourceDelete(
+        request: AsyncHttpServerRequest,
+        response: AsyncHttpServerResponse,
+    ) {
+        val body = request.getBody<JSONObjectBody>().get()
+        val url = runCatching { body.optString("url", "") }.getOrDefault("").trim()
+        if (url.isEmpty()) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"缺少url"}""") }
+            return
+        }
+        if (Constants.IPTV_SOURCE_LIST.any { it.url == url }) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"内置源不能删除"}""") }
+            return
+        }
+        val list = Configs.iptvSourceList.toList()
+        if (list.none { it.url == url }) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"源不存在"}""") }
+            return
+        }
+        val target = list.first { it.url == url }
+        Configs.iptvSourceList = IptvSourceList(list.filterNot { it.url == url })
+        if (Configs.iptvSourceCurrent.url == url) {
+            Configs.iptvSourceCurrent = top.yogiczy.mytv.tv.ui.utils.IptvSourcePriority.effectiveDefault()
+        }
+        if (Configs.iptvSourceDefaultUrl == url) Configs.iptvSourceDefaultUrl = ""
+        if (url in Configs.iptvSourceBackupUrls) {
+            Configs.iptvSourceBackupUrls = Configs.iptvSourceBackupUrls - url
+        }
+        // 本地导入的直播文件一并清理
+        if (target.isLocal) runCatching { File(target.url).delete() }
+        wrapResponse(response).apply { send("""{"ok":true}""") }
+    }
+
+    private fun handleIptvSourceDefault(
+        request: AsyncHttpServerRequest,
+        response: AsyncHttpServerResponse,
+    ) {
+        val body = request.getBody<JSONObjectBody>().get()
+        val url = runCatching { body.optString("url", "") }.getOrDefault("").trim()
+        val src = (Constants.IPTV_SOURCE_LIST + Configs.iptvSourceList).firstOrNull { it.url == url }
+        if (src == null) {
+            wrapResponse(response).apply { send("""{"ok":false,"msg":"源不存在"}""") }
+            return
+        }
+        Configs.iptvSourceDefaultUrl = url
+        Configs.iptvSourceCurrent = src
+        wrapResponse(response).apply { send("""{"ok":true}""") }
     }
 
     private fun handleAboutGet(response: AsyncHttpServerResponse) {
