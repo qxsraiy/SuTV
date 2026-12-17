@@ -32,10 +32,6 @@ object Constants {
     val IPTV_SOURCE_LIST = IptvSourceList(
         listOf(
             IptvSource(
-                name = "咪咕直播 (内置)",
-                url = "http://localhost:10481/migu.m3u",
-            ),
-            IptvSource(
                 name = "远程直播",
                 url = "http://39.98.40.69:51235/",
             ),

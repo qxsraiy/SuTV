@@ -1,4 +1,4 @@
-﻿package top.yogiczy.mytv.tv.ui.screensold.videoplayer.player
+package top.yogiczy.mytv.tv.ui.screensold.videoplayer.player
 
 import android.content.Context
 import android.net.Uri
@@ -59,6 +59,8 @@ class Media3VideoPlayer(
 
     private var currentChannelLine = ChannelLine()
     private val contentTypeAttempts = mutableMapOf<Int, Boolean>()
+    // 直播源 IO/解析失败的重试计数（避免无限重试把播放器拖死）
+    private var ioRetryCount = 0
     private var updatePositionJob: Job? = null
 
     private val onCuesListeners = mutableListOf<(ImmutableList<Cue>) -> Unit>()
@@ -229,6 +231,7 @@ class Media3VideoPlayer(
         val mediaSource = getMediaSource(contentType)
 
         if (mediaSource != null) {
+            ioRetryCount = 0
             contentTypeAttempts[contentType ?: Util.inferContentType(uri)] = true
             videoPlayer.setMediaSource(mediaSource)
             videoPlayer.prepare()
@@ -252,6 +255,32 @@ class Media3VideoPlayer(
                 androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> {
                     videoPlayer.seekToDefaultPosition()
                     videoPlayer.prepare()
+                }
+
+                // 直播源返回异常响应（HTTP 状态异常 / 内容不是 m3u8）：自动重试两次再报错
+                androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                androidx.media3.common.PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+                androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+                androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> {
+                    if (ioRetryCount < 2) {
+                        ioRetryCount++
+                        coroutineScope.launch {
+                            kotlinx.coroutines.delay(1000L * ioRetryCount)
+                            val uri = videoPlayer.currentMediaItem?.localConfiguration?.uri
+                            if (uri != null) {
+                                videoPlayer.prepare()
+                                videoPlayer.play()
+                            }
+                        }
+                    } else {
+                        ioRetryCount = 0
+                        triggerError(
+                            PlaybackException(
+                                "LIVE_SOURCE_ERROR_" + ex.errorCode,
+                                ex.errorCode
+                            )
+                        )
+                    }
                 }
 
                 // 当解析容器不支持时，尝试使用其他解析容器
