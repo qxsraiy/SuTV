@@ -1,4 +1,4 @@
-﻿package top.yogiczy.mytv.tv.ui.screen.settings
+package top.yogiczy.mytv.tv.ui.screen.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -133,6 +133,12 @@ fun SettingsScreen(
                 }
 
                 composable(SettingsSubCategories.IPTV_SOURCE.name) {
+                    // 网页推送/删除源后同步内存状态，否则列表不刷新
+                    val srcVersion =
+                        top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.version.intValue
+                    androidx.compose.runtime.LaunchedEffect(srcVersion) {
+                        settingsViewModel.refresh()
+                    }
                     SettingsIptvSourceScreen(
                         currentIptvSourceProvider = { settingsViewModel.iptvSourceCurrent },
                         iptvSourceListProvider = { settingsViewModel.iptvSourceList },

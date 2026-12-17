@@ -368,7 +368,7 @@ object HttpServer : Loggable("HttpServer") {
 
         newIptvSource?.let {
             Configs.iptvSourceList = IptvSourceList(Configs.iptvSourceList + it)
-            Configs.iptvSourceCurrent = it
+            top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.notifyChanged()
         }
 
         responseSuccess(response)
@@ -530,6 +530,7 @@ object HttpServer : Loggable("HttpServer") {
 
         val newSource = VodSource(key = key, name = name, api = api, ad = "clean")
         Configs.vodSourceList = VodSourceList(Configs.vodSourceList + newSource)
+        top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.notifyChanged()
 
         responseSuccess(response)
     }
@@ -594,6 +595,7 @@ object HttpServer : Loggable("HttpServer") {
         }
         Configs.vodSourceList = VodSourceList(list.filterNot { it.key == key })
         if (Configs.vodDefaultSourceKey == key) Configs.vodDefaultSourceKey = ""
+        top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.notifyChanged()
         wrapResponse(response).apply { send("""{"ok":true}""") }
     }
 
@@ -609,6 +611,7 @@ object HttpServer : Loggable("HttpServer") {
             return
         }
         Configs.vodDefaultSourceKey = key
+        top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.notifyChanged()
         wrapResponse(response).apply { send("""{"ok":true}""") }
     }
 
@@ -661,6 +664,7 @@ object HttpServer : Loggable("HttpServer") {
         }
         // 本地导入的直播文件一并清理
         if (target.isLocal) runCatching { File(target.url).delete() }
+        top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.notifyChanged()
         wrapResponse(response).apply { send("""{"ok":true}""") }
     }
 
@@ -677,6 +681,7 @@ object HttpServer : Loggable("HttpServer") {
         }
         Configs.iptvSourceDefaultUrl = url
         Configs.iptvSourceCurrent = src
+        top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.notifyChanged()
         wrapResponse(response).apply { send("""{"ok":true}""") }
     }
 

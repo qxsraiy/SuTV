@@ -53,6 +53,9 @@ fun SettingsVodSourceScreen(
 ) {
     val childPadding = rememberChildPadding()
     var refreshKey by remember { mutableStateOf(0) }
+    // 网页推送/删除源后刷新列表
+    val srcVersion = top.yogiczy.mytv.tv.ui.utils.SourceChangeNotifier.version.intValue
+    androidx.compose.runtime.LaunchedEffect(srcVersion) { refreshKey++ }
 
     val allSources = remember(refreshKey) {
         Constants.VOD_SOURCE_LIST + Configs.vodSourceList
