@@ -21,8 +21,8 @@ android {
         applicationId = "top.yogiczy.slcs.tv"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 61
-        versionName = "2.5.5"
+        versionCode = 62
+        versionName = "2.6.0"
         vectorDrawables {
             useSupportLibrary = true
         }

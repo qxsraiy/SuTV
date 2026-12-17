@@ -32,32 +32,8 @@ object Constants {
     val IPTV_SOURCE_LIST = IptvSourceList(
         listOf(
             IptvSource(
-                name = "咪咕直播 (内置)",
-                url = "http://localhost:10481/migu.m3u",
-            ),
-            IptvSource(
-                name = "9527 综合直播",
-                url = "http://193.123.86.190:14888/TV/iptv.php",
-            ),
-            IptvSource(
-                name = "IPTV默认源 (Guovin)",
-                url = "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u",
-            ),
-            IptvSource(
-                name = "myIPTV IPv4",
-                url = "https://raw.githubusercontent.com/suxuang/myIPTV/refs/heads/main/ipv4.m3u",
-            ),
-            IptvSource(
-                name = "BigBigGrandG 集合源",
-                url = "https://raw.githubusercontent.com/BigBigGrandG/IPTV-URL/release/Gather.m3u",
-            ),
-            IptvSource(
-                name = "茶客源 (vamoschuck)",
-                url = "https://raw.githubusercontent.com/vamoschuck/TV/main/M3U",
-            ),
-            IptvSource(
-                name = "YanG 集合源",
-                url = "https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u",
+                name = "远程直播",
+                url = "http://39.98.40.69:51235/",
             ),
         )
     )
@@ -166,32 +142,7 @@ object Constants {
      */
     val VOD_SOURCE_LIST = VodSourceList(
         listOf(
-            VodSource("xgzy", "西瓜资源", "https://caiji.xgzyapi.com/api.php/provide/vod", "clean", true),
-            VodSource("cmszz", "内置中转", "https://tv.xtay.cn:9999/api.php/provide/vod", "clean", false, "https://tvs.xtay.cn/api.php/provide/vod"),
-            VodSource("bfzy", "暴风资源", "https://bfzyapi.com/api.php/provide/vod", "clean"),
-            VodSource("360zy", "360资源", "https://360zy.com/api.php/provide/vod", "clean"),
-            VodSource("guangsu", "光速资源", "https://api.guangsuapi.com/api.php/provide/vod", "clean"),
-            VodSource("maoyan", "猫眼资源", "https://api.maoyanapi.top/api.php/provide/vod", "clean"),
-            VodSource("wujin", "无尽资源", "https://api.wujinapi.me/api.php/provide/vod", "clean"),
-            VodSource("iqiyi", "爱奇艺资源", "https://iqiyizyapi.com/api.php/provide/vod", "clean"),
-            VodSource("hongniu", "红牛资源", "https://www.hongniuzy2.com/api.php/provide/vod", "clean"),
-            VodSource("huya", "虎牙资源", "https://www.huyaapi.com/api.php/provide/vod", "clean"),
-            VodSource("suoni", "索尼资源", "https://suoniapi.com/api.php/provide/vod", "clean"),
-            VodSource("tyys", "天翼资源", "https://tyyszyapi.com/api.php/provide/vod", "clean"),
-            VodSource("jszy", "JS资源", "https://jszyapi.com/api.php/provide/vod", "clean"),
-            VodSource("dytt", "电影天堂", "http://caiji.dyttzyapi.com/api.php/provide/vod", "clean"),
-            VodSource("xlapi", "新浪资源", "http://api.xinlangapi.com/xinlangapi.php/provide/vod", "clean"),
-            VodSource("bdzy", "百度资源", "https://api.apibdzy.com/api.php/provide/vod", "clean"),
-            VodSource("niuniu", "牛牛资源", "https://api.niuniuzy.me/api.php/provide/vod", "clean"),
-            VodSource("zuida", "最大资源", "https://api.zuidapi.com/api.php/provide/vod", "clean"),
-            VodSource("dbzy", "DB资源", "https://caiji.dbzy5.com/api.php/provide/vod", "clean"),
-            VodSource("kczy", "快车资源", "https://caiji.kuaichezy.org/api.php/provide/vod", "clean"),
-            VodSource("lzi", "LZI资源", "https://cj.lziapi.com/api.php/provide/vod", "clean"),
-            VodSource("rycj", "RY资源", "https://cj.rycjapi.com/api.php/provide/vod", "clean"),
-            VodSource("hhzy", "HH资源", "https://hhzyapi.com/api.php/provide/vod", "clean"),
-            VodSource("yhzy", "YH资源", "https://m3u8.apiyhzy.com/api.php/provide/vod", "clean"),
-            VodSource("mdzy", "MD资源", "https://www.mdzyapi.com/api.php/provide/vod", "clean"),
-            VodSource("sdzy", "SD资源", "http://sdzyapi.com/api.php/provide/vod", "clean"),
+            VodSource("remote", "远程点播", "http://39.98.40.69:59999/api.php/provide/vod", "clean", true),
         )
     )
 
