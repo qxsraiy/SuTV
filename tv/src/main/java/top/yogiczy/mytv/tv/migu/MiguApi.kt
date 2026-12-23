@@ -1,4 +1,4 @@
-﻿package top.yogiczy.mytv.tv.migu
+package top.yogiczy.mytv.tv.migu
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -121,9 +121,9 @@ object MiguApi {
             "ClientId" to clientId
         )
         
-        if (pid != "641886683" && pid != "641886773") {
-            headers["appCode"] = "miguvideo_default_android"
-        }
+        // 2026-12: 咪咕已拉黑 appCode=miguvideo_default_android (401 BLACK_APP_OR_TERMINAL),
+        // 任何频道都不再发送该头; 不发送时所有频道(含原特例 641886683/641886773)均正常返回流地址。
+
         
         val str = timestamp + pid + appVersion.substring(0, 8)
         val md5Hash = md5(str)
@@ -148,9 +148,9 @@ object MiguApi {
             "X-UP-CLIENT-CHANNEL-ID" to "$appVersion-99000-200300220100002"
         )
         
-        if (pid != "641886683" && pid != "641886773") {
-            headers["appCode"] = "miguvideo_default_android"
-        }
+        // 2026-12: 咪咕已拉黑 appCode=miguvideo_default_android (401 BLACK_APP_OR_TERMINAL),
+        // 任何频道都不再发送该头; 不发送时所有频道(含原特例 641886683/641886773)均正常返回流地址。
+
         
         if (rateType != 2 && userId.isNotEmpty() && token.isNotEmpty()) {
             headers["UserId"] = userId
